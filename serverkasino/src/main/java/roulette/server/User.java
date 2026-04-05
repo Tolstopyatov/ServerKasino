@@ -3,7 +3,7 @@ package roulette.server;
 
 public class User {
     private String username;
-    private String passwordHash; // в реальном проекте хешируйте пароль
+    private String passwordHash;
     private int balance;
 
     public User() {}

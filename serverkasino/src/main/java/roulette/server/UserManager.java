@@ -22,7 +22,6 @@ public class UserManager {
     private void loadUsers() {
         File file = new File(dataFile);
         if (!file.exists()) {
-            // создаём пустой файл
             saveUsers();
             return;
         }
@@ -49,9 +48,8 @@ public class UserManager {
         if (users.containsKey(username)) {
             return false;
         }
-        // Простейший хеш – в реальности используйте BCrypt или хотя бы SHA-256
-        String hash = String.valueOf(password.hashCode());
-        User newUser = new User(username, hash, 1000); // стартовый баланс
+        String hash = password; //String.valueOf(password.hashCode());
+        User newUser = new User(username, hash, 1000);
         users.put(username, newUser);
         saveUsers();
         return true;
