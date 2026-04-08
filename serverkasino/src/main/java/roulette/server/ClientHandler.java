@@ -2,8 +2,12 @@
 package roulette.server;
 
 import com.google.gson.Gson;
+
+import roulette.server.cockroach.Cockroach;
+
 import java.io.*;
 import java.net.Socket;
+import java.util.List;
 
 public class ClientHandler implements Runnable {
     private final Socket socket;
@@ -47,6 +51,17 @@ public class ClientHandler implements Runnable {
                             }
                         } else {
                             sendError("Not authenticated");
+                        }
+                        break;
+                    case "chat_message":
+                        if (authenticated) {
+                            String chatMsg = (String) msg.getData();
+                            gameEngine.broadcastChatMessage(authenticatedUser, chatMsg);
+                        }
+                        break;
+                    case "start_cockroach_race":
+                        if (authenticated) {
+                            gameEngine.startCockroachRace();
                         }
                         break;
                     default:
@@ -114,6 +129,23 @@ public class ClientHandler implements Runnable {
     public void sendRoundStart() {
         if (authenticated) {
             sendMessage("round_start", "Betting opened");
+        }
+    }
+    public void sendChatMessage(String message) {
+        if (authenticated) {
+            sendMessage("chat_message", message);
+        }
+    }
+
+    public static void sendCockroachRoutes(ClientHandler clientHandler, List<Cockroach> cockroaches) {
+        if (clientHandler.authenticated) {
+            clientHandler.sendMessage("cockroach_routes", cockroaches);
+        }
+    }
+
+    public void sendCockroachPositions(List<Cockroach> cockroaches) {
+        if (authenticated) {
+            sendMessage("cockroach_positions", cockroaches);
         }
     }
 
