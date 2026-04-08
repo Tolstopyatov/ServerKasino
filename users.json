@@ -1,1 +1,26 @@
+<<<<<<< HEAD
 {}
+=======
+{
+  "Мистер Твистер": {
+    "username": "Мистер Твистер",
+    "passwordHash": "-1867378635",
+    "balance": 663
+  },
+  "kek": {
+    "username": "kek",
+    "passwordHash": "-1867378635",
+    "balance": 879
+  },
+  "1": {
+    "username": "1",
+    "passwordHash": "49",
+    "balance": 942
+  },
+  "dsv": {
+    "username": "dsv",
+    "passwordHash": "99873",
+    "balance": 1000
+  }
+}
+>>>>>>> ec3924943cf32bbdd0842c88dd64acbe045086d6
