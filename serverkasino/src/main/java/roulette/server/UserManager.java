@@ -48,7 +48,7 @@ public class UserManager {
         if (users.containsKey(username)) {
             return false;
         }
-        String hash = password; //String.valueOf(password.hashCode());
+        String hash = String.valueOf(password.hashCode());
         User newUser = new User(username, hash, 1000);
         users.put(username, newUser);
         saveUsers();

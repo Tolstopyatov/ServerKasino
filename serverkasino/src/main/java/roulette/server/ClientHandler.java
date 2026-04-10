@@ -84,7 +84,6 @@ public class ClientHandler implements Runnable {
         boolean success = userManager.register(ld.username, ld.password);
         if (success) {
             sendMessage("register_result", "success");
-            // После регистрации можно сразу залогинить? Лучше попросить логин отдельно.
         } else {
             sendMessage("register_result", "User already exists");
         }

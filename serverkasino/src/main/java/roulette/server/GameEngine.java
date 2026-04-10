@@ -13,7 +13,7 @@ public class GameEngine {
     private final List<Bet> allBets = new CopyOnWriteArrayList<>();
     private final AtomicBoolean bettingOpen = new AtomicBoolean(true);
     private int lastSpinNumber = -1;
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
     private final Random random = new Random();
     private final CockroachRaceGame cockroachRaceGame;
 
@@ -21,9 +21,12 @@ public class GameEngine {
         this.userManager = userManager;
         this.cockroachRaceGame = new CockroachRaceGame(this);
         startRoundLoop();
+        startCockroachRaceScheduler();
     }
 
     private void startRoundLoop() {
+        // Рулетка запускается каждые 20 секунд
+
         scheduler.scheduleAtFixedRate(() -> {
             try {
                 bettingOpen.set(false);
@@ -50,6 +53,18 @@ public class GameEngine {
                 e.printStackTrace();
             }
         }, 0, 20, TimeUnit.SECONDS);
+    }
+
+    private void startCockroachRaceScheduler() {
+        // Тараканьи бега запускаются каждые 2 минуты (120 секунд)
+        scheduler.scheduleAtFixedRate(() -> {
+            try {
+                System.out.println("Starting new cockroach race...");
+                cockroachRaceGame.startRace();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }, 0, 2, TimeUnit.MINUTES);
     }
 
     private void processWinnings(int winningNumber) {
