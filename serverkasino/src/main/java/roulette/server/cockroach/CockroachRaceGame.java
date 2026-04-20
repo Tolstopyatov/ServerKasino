@@ -1,28 +1,30 @@
 package roulette.server.cockroach;
 
-import roulette.server.ClientHandler;
 import roulette.server.GameEngine;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 
 public class CockroachRaceGame {
     private final GameEngine gameEngine;
-    public final List<Cockroach> cockroaches;
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private final List<Cockroach> cockroaches;
+    private ScheduledExecutorService updateScheduler;
+    private ScheduledFuture<?> updateTask;
     private final Random random = new Random();
     private boolean raceInProgress = false;
+    private Integer winnerId = null;
+    private RaceFinishListener finishListener;
 
-    private static final double TRACK_WIDTH = 800; // Ширина трассы
-    private static final double TRACK_HEIGHT = 600; // Высота трассы
-    private static final int NUM_COCKROACHES = 5;
-    private static final double MIN_SPEED = 50; // pixels/second
-    private static final double MAX_SPEED = 100; // pixels/second
-    private static final double WAYPOINT_DISTANCE = 50; // Расстояние между точками маршрута
+    private static final double TRACK_WIDTH = 800;
+    private static final double TRACK_HEIGHT = 400;
+    private static final int NUM_COCKROACHES = 6;
+    private static final double MIN_SPEED = 50;
+    private static final double MAX_SPEED = 100;
+    private static final double WAYPOINT_DISTANCE = 50;
+
+    public interface RaceFinishListener {
+        void onRaceFinished(int winnerId);
+    }
 
     public CockroachRaceGame(GameEngine gameEngine) {
         this.gameEngine = gameEngine;
@@ -31,31 +33,34 @@ public class CockroachRaceGame {
     }
 
     private void initializeCockroaches() {
-        for (int i = 0; i < NUM_COCKROACHES; i++) {
-            double startX = 0; // Все начинают с левого края
-            double startY = (TRACK_HEIGHT / (NUM_COCKROACHES + 1)) * (i + 1); // Распределяем по высоте
+        cockroaches.clear();
+        for (int i = 1; i <= NUM_COCKROACHES; i++) {
+            double startY = (TRACK_HEIGHT / (NUM_COCKROACHES + 1)) * i;
             double speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * random.nextDouble();
-            cockroaches.add(new Cockroach("Cockroach_" + (i + 1), startX, startY, speed));
+            cockroaches.add(new Cockroach(String.valueOf(i), 0, startY, speed));
         }
     }
 
-    public void startRace() {
-        if (raceInProgress) return;
-        raceInProgress = true;
-        System.out.println("Cockroach Race started!");
+    public void setFinishListener(RaceFinishListener listener) {
+        this.finishListener = listener;
+    }
 
-        // Генерируем маршруты для всех тараканов
+    public synchronized void startRace() {
+        if (raceInProgress) return;
+
+        initializeCockroaches();
+        winnerId = null;
+        raceInProgress = true;
+
         for (Cockroach c : cockroaches) {
             c.setRoute(generateRandomRoute(c.getX(), c.getY()));
             c.setFinished(false);
-            c.currentRoutePointIndex = 0;
+            c.setCurrentRoutePointIndex(0);
         }
+        gameEngine.broadcastCockroachRoutes(cockroaches);
 
-        // Отправляем начальные маршруты клиентам
-        broadcastCockroachRoutes();
-
-        // Запускаем обновление позиций
-        scheduler.scheduleAtFixedRate(this::updateRace, 0, 50, TimeUnit.MILLISECONDS); // Обновляем 20 раз в секунду
+        updateScheduler = Executors.newSingleThreadScheduledExecutor();
+        updateTask = updateScheduler.scheduleAtFixedRate(this::updateRace, 0, 50, TimeUnit.MILLISECONDS);
     }
 
     private List<Cockroach.Point> generateRandomRoute(double startX, double startY) {
@@ -66,63 +71,58 @@ public class CockroachRaceGame {
         double currentY = startY;
 
         while (currentX < TRACK_WIDTH) {
-            // Двигаемся вправо, с небольшими отклонениями вверх/вниз
             currentX += WAYPOINT_DISTANCE + random.nextDouble() * WAYPOINT_DISTANCE;
-            currentY += (random.nextDouble() - 0.5) * WAYPOINT_DISTANCE; // Отклонение +/- WAYPOINT_DISTANCE/2
-
-            // Ограничиваем Y в пределах трассы
-            currentY = Math.max(0, Math.min(TRACK_HEIGHT, currentY));
-
+            currentY += (random.nextDouble() - 0.5) * WAYPOINT_DISTANCE;
+            currentY = Math.max(10, Math.min(TRACK_HEIGHT - 10, currentY));
             route.add(new Cockroach.Point(currentX, currentY));
         }
-        // Убедимся, что конечная точка находится на правом краю
         route.add(new Cockroach.Point(TRACK_WIDTH, currentY));
         return route;
     }
 
     private void updateRace() {
-        double deltaTime = 0.05; // 50 ms update interval
+        double deltaTime = 0.05;
         boolean allFinished = true;
 
-        for (Cockroach c : cockroaches) {
-            if (!c.isFinished()) {
-                c.updatePosition(deltaTime);
-                allFinished = false;
+        synchronized (this) {
+            for (Cockroach c : cockroaches) {
+                if (!c.isFinished()) {
+                    c.updatePosition(deltaTime);
+                    if (c.isFinished() && winnerId == null) {
+                        winnerId = Integer.parseInt(c.getId());
+                    }
+                    allFinished = false;
+                }
+            }
+
+            gameEngine.broadcastCockroachPositions(cockroaches);
+
+            if (allFinished) {
+                stopRace();
+                if (finishListener != null && winnerId != null) {
+                    finishListener.onRaceFinished(winnerId);
+                }
             }
         }
+    }
 
-        broadcastCockroachPositions();
-
-        if (allFinished) {
-            stopRace();
-            System.out.println("Cockroach Race finished!");
-            // Определить победителя и отправить результат
-            // TODO: Implement winner determination and result broadcast
+    private synchronized void stopRace() {
+        if (updateTask != null) {
+            updateTask.cancel(false);
+            updateTask = null;
         }
-    }
-
-    private void stopRace() {
+        if (updateScheduler != null) {
+            updateScheduler.shutdownNow();
+            updateScheduler = null;
+        }
         raceInProgress = false;
-        scheduler.shutdownNow(); // Останавливаем все запланированные задачи
-        // Пересоздаем scheduler для следующего забега
-        // scheduler = Executors.newScheduledThreadPool(1);
-    }
-
-    private void broadcastCockroachRoutes() {
-        // Отправляем начальные маршруты всем клиентам
-        gameEngine.broadcastCockroachRoutes(cockroaches);
-    }
-
-    private void broadcastCockroachPositions() {
-        // Отправляем текущие позиции всем клиентам
-        gameEngine.broadcastCockroachPositions(cockroaches);
-    }
-
-    public List<Cockroach> getCockroaches() {
-        return cockroaches;
     }
 
     public boolean isRaceInProgress() {
         return raceInProgress;
+    }
+
+    public List<Cockroach> getCockroaches() {
+        return cockroaches;
     }
 }

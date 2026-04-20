@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class GameState {
-    private int balance;                 // баланс конкретного клиента (заполняется индивидуально)
+    private int balance;
     private List<Bet> allBets = new CopyOnWriteArrayList<>();
     private int lastSpinNumber = -1;
     private boolean bettingOpen = true;

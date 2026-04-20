@@ -4,19 +4,44 @@
     "passwordHash": "-1867378635",
     "balance": 663
   },
+  "dsv": {
+    "username": "dsv",
+    "passwordHash": "99873",
+    "balance": 1000
+  },
+  "Никита": {
+    "username": "Никита",
+    "passwordHash": "-28854160",
+    "balance": 1000
+  },
+  "egor": {
+    "username": "egor",
+    "passwordHash": "2018166324",
+    "balance": 0
+  },
+  "ЯЯЯЯЯрик": {
+    "username": "ЯЯЯЯЯрик",
+    "passwordHash": "-1861353340",
+    "balance": 90000
+  },
+  "Даша": {
+    "username": "Даша",
+    "passwordHash": "1748430689",
+    "balance": 2400
+  },
   "kek": {
     "username": "kek",
     "passwordHash": "-1867378635",
     "balance": 879
   },
+  "qqq": {
+    "username": "qqq",
+    "passwordHash": "96321",
+    "balance": 820
+  },
   "1": {
     "username": "1",
     "passwordHash": "49",
-    "balance": 942
-  },
-  "dsv": {
-    "username": "dsv",
-    "passwordHash": "99873",
-    "balance": 1000
+    "balance": 862
   }
 }

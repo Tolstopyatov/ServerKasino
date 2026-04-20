@@ -12,10 +12,10 @@ public class Server {
 
     public void start() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
-            System.out.println("Roulette server started on port " + PORT);
+            System.out.println("Сервер на порту" + PORT);
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                System.out.println("New client connected: " + clientSocket.getRemoteSocketAddress());
+                System.out.println("Новый ливер!: " + clientSocket.getRemoteSocketAddress());
                 ClientHandler clientHandler = new ClientHandler(clientSocket, gameEngine);
                 new Thread(clientHandler).start();
             }

@@ -2,7 +2,6 @@ package roulette.server.cockroach;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public class Cockroach {
     private String id;
@@ -10,7 +9,7 @@ public class Cockroach {
     private double y;
     private double speed;
     private List<Point> route;
-    public int currentRoutePointIndex;
+    private int currentRoutePointIndex;
     private boolean finished;
 
     public Cockroach(String id, double startX, double startY, double speed) {
@@ -23,37 +22,16 @@ public class Cockroach {
         this.finished = false;
     }
 
-    public String getId() {
-        return id;
-    }
-
-    public double getX() {
-        return x;
-    }
-
-    public double getY() {
-        return y;
-    }
-
-    public double getSpeed() {
-        return speed;
-    }
-
-    public List<Point> getRoute() {
-        return route;
-    }
-
-    public void setRoute(List<Point> route) {
-        this.route = route;
-    }
-
-    public boolean isFinished() {
-        return finished;
-    }
-
-    public void setFinished(boolean finished) {
-        this.finished = finished;
-    }
+    public String getId() { return id; }
+    public double getX() { return x; }
+    public double getY() { return y; }
+    public double getSpeed() { return speed; }
+    public List<Point> getRoute() { return route; }
+    public void setRoute(List<Point> route) { this.route = route; }
+    public boolean isFinished() { return finished; }
+    public void setFinished(boolean finished) { this.finished = finished; }
+    public int getCurrentRoutePointIndex() { return currentRoutePointIndex; }
+    public void setCurrentRoutePointIndex(int index) { this.currentRoutePointIndex = index; }
 
     public void updatePosition(double deltaTime) {
         if (finished || route.isEmpty() || currentRoutePointIndex >= route.size()) {
@@ -89,12 +67,7 @@ public class Cockroach {
             this.y = y;
         }
 
-        public double getX() {
-            return x;
-        }
-
-        public double getY() {
-            return y;
-        }
+        public double getX() { return x; }
+        public double getY() { return y; }
     }
 }

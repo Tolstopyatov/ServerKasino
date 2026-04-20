@@ -1,32 +1,43 @@
-// GameEngine.java (изменённые части)
 package roulette.server;
+
+import roulette.server.cockroach.Cockroach;
+import roulette.server.cockroach.CockroachRaceGame;
+import roulette.server.cockroach.TarakanBet;
 
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import roulette.server.cockroach.CockroachRaceGame;
-import roulette.server.cockroach.Cockroach;
 
 public class GameEngine {
     private final UserManager userManager;
     private final Map<String, ClientHandler> clientHandlers = new ConcurrentHashMap<>();
+
+    // Рулетка
     private final List<Bet> allBets = new CopyOnWriteArrayList<>();
     private final AtomicBoolean bettingOpen = new AtomicBoolean(true);
     private int lastSpinNumber = -1;
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
-    private final Random random = new Random();
+
+    // Тараканьи бега
     private final CockroachRaceGame cockroachRaceGame;
+    private final List<TarakanBet> tarakanBets = new CopyOnWriteArrayList<>();
+    private volatile boolean tarakanBettingOpen = false;
+    private ScheduledFuture<?> tarakanBettingTask;
+    private ScheduledFuture<?> tarakanRaceCycleTask;
+
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(4);
+    private final Random random = new Random();
 
     public GameEngine(UserManager userManager) {
         this.userManager = userManager;
         this.cockroachRaceGame = new CockroachRaceGame(this);
+        cockroachRaceGame.setFinishListener(this::onCockroachRaceFinished);
+
         startRoundLoop();
-        startCockroachRaceScheduler();
+        startCockroachRaceCycle();
     }
 
+    // --------------------- Рулетка ---------------------
     private void startRoundLoop() {
-        // Рулетка запускается каждые 20 секунд
-
         scheduler.scheduleAtFixedRate(() -> {
             try {
                 bettingOpen.set(false);
@@ -34,13 +45,13 @@ public class GameEngine {
 
                 int spinNumber = random.nextInt(37);
                 lastSpinNumber = spinNumber;
-                System.out.println("Spin result: " + spinNumber);
+                System.out.println("Рулетка: " + spinNumber);
 
                 for (ClientHandler ch : clientHandlers.values()) {
                     ch.sendSpinResult(spinNumber);
                 }
 
-                processWinnings(spinNumber);
+                processRouletteWinnings(spinNumber);
                 allBets.clear();
 
                 bettingOpen.set(true);
@@ -55,23 +66,11 @@ public class GameEngine {
         }, 0, 20, TimeUnit.SECONDS);
     }
 
-    private void startCockroachRaceScheduler() {
-        // Тараканьи бега запускаются каждые 2 минуты (120 секунд)
-        scheduler.scheduleAtFixedRate(() -> {
-            try {
-                System.out.println("Starting new cockroach race...");
-                cockroachRaceGame.startRace();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }, 0, 2, TimeUnit.MINUTES);
-    }
-
-    private void processWinnings(int winningNumber) {
+    private void processRouletteWinnings(int winningNumber) {
         for (Bet bet : allBets) {
             int winAmount = 0;
             String type = bet.getType();
-            
+
             if ("number".equals(type)) {
                 if (bet.getValue() == winningNumber) {
                     winAmount = bet.getAmount() * 36;
@@ -118,6 +117,76 @@ public class GameEngine {
         return false;
     }
 
+    // --------------------- Тараканьи бега ---------------------
+    private void startCockroachRaceCycle() {
+        tarakanRaceCycleTask = scheduler.scheduleAtFixedRate(() -> {
+            startTarakanBettingPhase();
+        }, 0, 1, TimeUnit.MINUTES);
+    }
+
+    private void startTarakanBettingPhase() {
+        tarakanBettingOpen = true;
+        tarakanBets.clear();
+
+        broadcastMessage("tarakan_betting_start", "Ставки на тараканов открыты! 30 секунд.");
+
+        tarakanBettingTask = scheduler.schedule(() -> {
+            tarakanBettingOpen = false;
+            broadcastMessage("tarakan_betting_closed", "Ставки закрыты. Забег начинается!");
+            startCockroachRace();
+        }, 30, TimeUnit.SECONDS);
+    }
+
+    public void startCockroachRace() {
+        cockroachRaceGame.startRace();
+    }
+
+    private void onCockroachRaceFinished(int winnerId) {
+        System.out.println("Тараканий забег завершён! Победитель: таракан №" + winnerId);
+        processTarakanWinnings(winnerId);
+        broadcastRaceWinner(winnerId);
+        tarakanBets.clear();
+    }
+
+    private void processTarakanWinnings(int winnerId) {
+        for (TarakanBet bet : tarakanBets) {
+            if (bet.getTarakanId() == winnerId) {
+                int winAmount = bet.getAmount() * 5; // Коэффициент 5x
+                String player = bet.getPlayerName();
+                int currentBalance = userManager.getBalance(player);
+                userManager.updateBalance(player, currentBalance + winAmount);
+            }
+        }
+        broadcastGameState();
+    }
+
+    public boolean placeTarakanBet(String playerName, int tarakanId, int amount) {
+        if (!tarakanBettingOpen || cockroachRaceGame.isRaceInProgress()) {
+            return false;
+        }
+        int currentBalance = userManager.getBalance(playerName);
+        if (currentBalance < amount) {
+            return false;
+        }
+        userManager.updateBalance(playerName, currentBalance - amount);
+        tarakanBets.add(new TarakanBet(playerName, tarakanId, amount));
+        broadcastGameState();
+        return true;
+    }
+
+    private void broadcastRaceWinner(int winnerId) {
+        for (ClientHandler ch : clientHandlers.values()) {
+            ch.sendRaceWinner(winnerId);
+        }
+    }
+
+    private void broadcastMessage(String type, String message) {
+        for (ClientHandler ch : clientHandlers.values()) {
+            ch.sendMessage(type, message);
+        }
+    }
+
+    // --------------------- Общие методы ---------------------
     public void registerClient(String username, ClientHandler handler) {
         clientHandlers.put(username, handler);
         broadcastGameState();
@@ -129,9 +198,9 @@ public class GameEngine {
     }
 
     public void broadcastChatMessage(String sender, String message) {
-        String formattedMessage = sender + ": " + message;
+        String formatted = sender + ": " + message;
         for (ClientHandler ch : clientHandlers.values()) {
-            ch.sendChatMessage(formattedMessage);
+            ch.sendChatMessage(formatted);
         }
     }
 
@@ -157,11 +226,7 @@ public class GameEngine {
         }
     }
 
-    public void startCockroachRace() {
-        if (!cockroachRaceGame.isRaceInProgress()) {
-            cockroachRaceGame.startRace();
-        }
+    public UserManager getUserManager() {
+        return userManager;
     }
-
-    public UserManager getUserManager() { return userManager; }
 }

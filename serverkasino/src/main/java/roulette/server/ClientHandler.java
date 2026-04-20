@@ -1,13 +1,15 @@
-// ClientHandler.java (обновлённый)
 package roulette.server;
 
 import com.google.gson.Gson;
-
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
 import roulette.server.cockroach.Cockroach;
 
 import java.io.*;
 import java.net.Socket;
+import java.lang.reflect.Type;
 import java.util.List;
+import java.util.Map;
 
 public class ClientHandler implements Runnable {
     private final Socket socket;
@@ -53,6 +55,19 @@ public class ClientHandler implements Runnable {
                             sendError("Not authenticated");
                         }
                         break;
+                    case "place_tarakan_bet":
+                        if (authenticated) {
+                            JsonObject data = gson.toJsonTree(msg.getData()).getAsJsonObject();
+                            int tarakanId = data.get("tarakanId").getAsInt();
+                            int amount = data.get("amount").getAsInt();
+                            boolean success = gameEngine.placeTarakanBet(authenticatedUser, tarakanId, amount);
+                            if (!success) {
+                                sendError("Не удалось разместить ставку на таракана");
+                            }
+                        } else {
+                            sendError("Not authenticated");
+                        }
+                        break;
                     case "chat_message":
                         if (authenticated) {
                             String chatMsg = (String) msg.getData();
@@ -65,7 +80,6 @@ public class ClientHandler implements Runnable {
                         }
                         break;
                     default:
-                        // неизвестный тип
                 }
             }
         } catch (IOException e) {
@@ -79,7 +93,6 @@ public class ClientHandler implements Runnable {
     }
 
     private void handleRegister(Object data) {
-        // Ожидаем объект с полями username, password
         LoginData ld = gson.fromJson(gson.toJson(data), LoginData.class);
         boolean success = userManager.register(ld.username, ld.password);
         if (success) {
@@ -97,14 +110,13 @@ public class ClientHandler implements Runnable {
             authenticatedUser = user.getUsername();
             gameEngine.registerClient(authenticatedUser, this);
             sendMessage("login_result", "success");
-            // Отправим текущее состояние
-            gameEngine.broadcastGameState(); // или вызовем отдельный метод для этого клиента
+            gameEngine.broadcastGameState();
         } else {
             sendMessage("login_result", "Invalid credentials");
         }
     }
 
-    private void sendMessage(String type, Object data) {
+    public void sendMessage(String type, Object data) {
         Message msg = new Message(type, data);
         out.println(gson.toJson(msg));
     }
@@ -130,9 +142,16 @@ public class ClientHandler implements Runnable {
             sendMessage("round_start", "Betting opened");
         }
     }
+
     public void sendChatMessage(String message) {
         if (authenticated) {
             sendMessage("chat_message", message);
+        }
+    }
+
+    public void sendRaceWinner(int winnerId) {
+        if (authenticated) {
+            sendMessage("race_result", Map.of("winnerId", winnerId));
         }
     }
 
@@ -148,7 +167,6 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    // Вспомогательный класс для данных логина/регистрации
     private static class LoginData {
         String username;
         String password;
