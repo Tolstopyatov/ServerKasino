@@ -117,7 +117,7 @@ public class GameEngine {
         return false;
     }
 
-    // --------------------- Тараканьи бега ---------------------
+    // --------------------- Тараканы ---------------------
     private void startCockroachRaceCycle() {
         tarakanRaceCycleTask = scheduler.scheduleAtFixedRate(() -> {
             startTarakanBettingPhase();
@@ -142,7 +142,7 @@ public class GameEngine {
     }
 
     private void onCockroachRaceFinished(int winnerId) {
-        System.out.println("Тараканий забег завершён! Победитель: таракан №" + winnerId);
+        System.out.println("Тараканы: win таракан " + winnerId);
         processTarakanWinnings(winnerId);
         broadcastRaceWinner(winnerId);
         tarakanBets.clear();
@@ -186,7 +186,7 @@ public class GameEngine {
         }
     }
 
-    // --------------------- Общие методы ---------------------
+    // ------------------------------------------
     public void registerClient(String username, ClientHandler handler) {
         clientHandlers.put(username, handler);
         broadcastGameState();

@@ -15,12 +15,12 @@ public class CockroachRaceGame {
     private Integer winnerId = null;
     private RaceFinishListener finishListener;
 
-    private static final double TRACK_WIDTH = 800;
+    private static final double TRACK_WIDTH = 900;
     private static final double TRACK_HEIGHT = 400;
     private static final int NUM_COCKROACHES = 6;
-    private static final double MIN_SPEED = 50;
-    private static final double MAX_SPEED = 100;
-    private static final double WAYPOINT_DISTANCE = 50;
+    private static final double MIN_SPEED = 40;
+    private static final double MAX_SPEED = 90;
+    private static final double WAYPOINT_DISTANCE = 40;
 
     public interface RaceFinishListener {
         void onRaceFinished(int winnerId);

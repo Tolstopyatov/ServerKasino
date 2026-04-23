@@ -52,7 +52,7 @@ public class ClientHandler implements Runnable {
                                 gameEngine.placeBet(bet);
                             }
                         } else {
-                            sendError("Not authenticated");
+                            sendError("Не авторизован");
                         }
                         break;
                     case "place_tarakan_bet":
@@ -65,7 +65,7 @@ public class ClientHandler implements Runnable {
                                 sendError("Не удалось разместить ставку на таракана");
                             }
                         } else {
-                            sendError("Not authenticated");
+                            sendError("Не авторизован");
                         }
                         break;
                     case "chat_message":
@@ -98,7 +98,7 @@ public class ClientHandler implements Runnable {
         if (success) {
             sendMessage("register_result", "success");
         } else {
-            sendMessage("register_result", "User already exists");
+            sendMessage("register_result", "уже зарегестрирован");
         }
     }
 
@@ -112,7 +112,7 @@ public class ClientHandler implements Runnable {
             sendMessage("login_result", "success");
             gameEngine.broadcastGameState();
         } else {
-            sendMessage("login_result", "Invalid credentials");
+            sendMessage("login_result", "нипраильный логин");
         }
     }
 
@@ -139,7 +139,7 @@ public class ClientHandler implements Runnable {
 
     public void sendRoundStart() {
         if (authenticated) {
-            sendMessage("round_start", "Betting opened");
+            sendMessage("round_start", "Ставки открыты");
         }
     }
 

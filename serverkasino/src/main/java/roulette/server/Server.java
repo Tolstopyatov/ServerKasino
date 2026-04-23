@@ -1,4 +1,3 @@
-// Server.java
 package roulette.server;
 
 import java.io.IOException;

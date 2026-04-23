@@ -1,4 +1,3 @@
-// User.java
 package roulette.server;
 
 public class User {

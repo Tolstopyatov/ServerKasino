@@ -1,4 +1,3 @@
-// UserManager.java
 package roulette.server;
 
 import com.google.gson.Gson;
